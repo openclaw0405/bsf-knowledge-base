@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BSF 知識庫 - Bible Study Fellowship</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f5f5; color: #333; }
+.header { background: linear-gradient(135deg, #1a5276, #2874a6); color: white; padding: 20px; text-align: center; }
+.header h1 { font-size: 1.8em; margin-bottom: 5px; }
+.header p { opacity: 0.9; font-size: 0.9em; }
+.container { max-width: 900px; margin: 0 auto; padding: 20px; }
+.search-box { margin-bottom: 20px; }
+.search-box input { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 1em; }
+.filter { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; }
+.filter select, .filter button { padding: 8px 16px; border: none; border-radius: 6px; cursor: pointer; }
+.filter select { background: white; border: 1px solid #ddd; }
+.filter button { background: #1a5276; color: white; }
+.filter button:hover { background: #2874a6; }
+.lesson-card { background: white; border-radius: 10px; padding: 20px; margin-bottom: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+.lesson-card h3 { color: #1a5276; margin-bottom: 10px; font-size: 1.1em; }
+.lesson-card .meta { font-size: 0.85em; color: #888; margin-bottom: 10px; }
+.lesson-card .tags { margin-bottom: 10px; }
+.tag { display: inline-block; background: #e8f4f8; color: #1a5276; padding: 3px 10px; border-radius: 15px; font-size: 0.8em; margin-right: 5px; }
+.lesson-card .summary { line-height: 1.6; font-size: 0.95em; }
+.lesson-card .answers { margin-top: 15px; padding-top: 15px; border-top: 1px solid #eee; }
+.answer-item { margin-bottom: 12px; padding: 10px; background: #f8f9fa; border-radius: 6px; }
+.answer-item .q { font-weight: 600; color: #1a5276; margin-bottom: 5px; font-size: 0.9em; }
+.answer-item .a { color: #555; line-height: 1.5; font-size: 0.9em; }
+.add-form { background: white; border-radius: 10px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+.add-form h3 { color: #1a5276; margin-bottom: 15px; }
+.form-row { margin-bottom: 15px; }
+.form-row label { display: block; font-weight: 600; margin-bottom: 5px; color: #555; }
+.form-row input, .form-row textarea, .form-row select { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 0.95em; }
+.form-row textarea { min-height: 100px; resize: vertical; }
+.form-row button { background: #28a745; color: white; border: none; padding: 12px 30px; border-radius: 6px; cursor: pointer; font-size: 1em; }
+.form-row button:hover { background: #218838; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-bottom: 20px; }
+.stat-box { background: white; padding: 15px; border-radius: 10px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+.stat-box .number { font-size: 2em; font-weight: bold; color: #1a5276; }
+.stat-box .label { font-size: 0.85em; color: #888; }
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>📖 BSF 知識庫</h1>
+  <p>Bible Study Fellowship 学习记录 - 尼希米记</p>
+</div>
+<div class="container">
+  <div class="stats">
+    <div class="stat-box"><div class="number" id="totalLessons">0</div><div class="label">总课题数</div></div>
+    <div class="stat-box"><div class="number" id="totalDays">0</div><div class="label">学习天数</div></div>
+    <div class="stat-box"><div class="number" id="totalAnswers">0</div><div class="label">答案数量</div></div>
+  </div>
+  <div class="search-box">
+    <input type="text" id="searchInput" placeholder="🔍 搜索课题、经文或答案...">
+  </div>
+  <div class="filter">
+    <select id="dayFilter"><option value="">全部天数</option><option value="第一天">第一天</option><option value="第二天">第二天</option><option value="第三天">第三天</option><option value="第四天">第四天</option><option value="第五天">第五天</option></select>
+    <button onclick="renderLessons()">筛选</button>
+    <button onclick="showAddForm()" style="background:#28a745;">+ 添加课题</button>
+  </div>
+  <div id="lessonsList"></div>
+  <div id="addFormSection" style="display:none;">
+    <div class="add-form">
+      <h3>➕ 添加新课题</h3>
+      <div class="form-row"><label>课题编号 (如: 27)</label><input type="text" id="newLessonNum"></div>
+      <div class="form-row"><label>课题名称</label><input type="text" id="newLessonTitle"></div>
+      <div class="form-row"><label>重点经文</label><input type="text" id="newLessonVerse"></div>
+      <div class="form-row"><label>学习天数</label><select id="newLessonDay"><option>第一天</option><option>第二天</option><option>第三天</option><option>第四天</option><option>第五天</option></select></div>
+      <div class="form-row"><label>题目</label><input type="text" id="newQuestion" placeholder="如: 关于上帝的良善，你学到了什么？"></div>
+      <div class="form-row"><label>答案</label><textarea id="newAnswer" placeholder="输入你的答案..."></textarea></div>
+      <div class="form-row"><label>标签 (逗号分隔)</label><input type="text" id="newTags" placeholder="如: 上帝信实, 悔改, 圣洁"></div>
+      <div class="form-row"><button onclick="addLesson()">保存课题</button></div>
+    </div>
+  </div>
+</div>
+<script>
+const lessons = [
+  {
+    id: 27,
+    title: "遭遇反对",
+    book: "尼希米记 11-13章",
+    verse: "「我的上帝啊，求你因这事記念我，不要涂抹我为上帝的殿与其中的礼节所行的善。」（尼13:14）",
+    day: "第一天",
+    tags: ["上帝良善", "上帝信实", "悔改", "自由"],
+    summary: "第27课集中在上帝对祂子民的良善和信实，以及我们如何藉着悔改得自由。",
+    answers: [
+      { q: "一、1. 关于上帝对祂子民的良善和信实，讲课给了你什么新想法？", a: "上帝的信实在于祂保守祂的百姓归回应许之地。虽然犹大人被掳70年，但上帝透过波斯王古列、尼希米等，实现了祂对亚伯拉罕、大卫的应许。祂是历史的主，祂的良善在于祂的审判不是终结，而是洁净后的恢复。" },
+      { q: "一、2. 经文释义已如何激发了你渴望藉着悔改获得自由？", a: "尼希米记13章显示罪会偷偷渗入——离开12年问题就出现。今日信徒需要时常悔改，保持与神的关系，否则忙碌的生活会使我们不知不觉远离上帝。" }
+    ]
+  },
+  {
+    id: 27,
+    title: "遭遇反对",
+    book: "尼希米记 11-13章",
+    verse: "「我的上帝啊，求你因这事記念我，不要涂抹我为上帝的殿与其中的礼节所行的善。」（尼13:14）",
+    day: "第二天",
+    tags: ["掣签", "耶路撒冷", "选民", "圣城"],
+    summary: "第二天聚焦于尼希米如何领导百姓增加耶路撒冷的人口，以及百姓如何决定由谁来定居圣城。",
+    answers: [
+      { q: "二、3a. 百姓如何决定由谁来定居耶路撒冷？", a: "透过「掣签」(casting lots)。这呼应民数记26:55上帝吩咐用抽签分地，以及撒母耳记上10:20-21扫罗被选的传统。是一种神圣的民主方式，让上帝话语决定谁住圣城。" },
+      { q: "二、3b. 为什么让人定居耶路撒冷很重要？", a: "因为：(1) 实体意义：耶路撒冷是属灵首都，需要有人守护；(2) 预表意义：天上的耶路撒冷（加4:26-28）是基督徒的归属；(3) 救恩历史：来12:22-24描述信徒来到锡安山，与天使、圣徒同聚；(4) 启3:12：得胜者在神的殿中作柱子；(5) 启21:2,10：新耶路撒冷由神降临。" },
+      { q: "二、4a. 你在本週的经文中读到哪些群体？", a: "十一章记载了多个群体：犹大人（法勒斯子孙）、便雅悯人（撒路等）、祭司（雅斤、耶大雅、西莱雅等）、利未人（示玛雅、玛他尼等）、守门者（亚谷、达们）、尼提宁（殿役）、歌唱者（亚萨子孙）、歌唱者的后代（巴尼的儿子乌西）。" },
+      { q: "二、4b. 当你略读名单时，关于上帝和祂对百姓的期望，你学到了什么？", a: "上帝重视每一个岗位——从祭司到守门者，都是祂眼中看为重要的。在神的城中，每个人都有位置和角色。" }
+    ]
+  },
+  {
+    id: 27,
+    title: "遭遇反对",
+    book: "尼希米记 11-13章",
+    verse: "「我的上帝啊，求你因这事記念我，不要涂抹我为上帝的殿与其中的礼节所行的善。」（尼13:14）",
+    day: "第三天",
+    tags: ["奉献", "城墙", "敬拜", "喜乐", "圣洁"],
+    summary: "第三天聚焦于耶路撒冷城墙的奉献仪式，以及全心奉献和圣洁如何表达出来。",
+    answers: [
+      { q: "三、6a. 描述耶路撒冷城墙的奉献仪式", a: "1) 百姓招聚利未人到耶路撒冷（v27）；2) 利未人洁净自己、百姓、城门、城墙（v30）；3) 分两大队排列而行（v31）；4) 第一队往右边向粪厂门行走（v31）；5) 犹大首领跟在后头（v32）；6) 吹号的祭司子孙撒迦利亚带领乐器（v35）；7) 第二队与第一队相迎而行，绕城墙经过多个城门（v38-39）；8) 两队在神殿会合（v40）；9) 祭司吹号歌唱欢乐（v41-42）；10) 奉献大祭，连妇女孩童都欢乐（v43）。" },
+      { q: "三、6b. 你认为这个奉献仪式为什么重要？", a: "标志着上帝的百姓完成了一件看似不可能的任务——在敌对势力环绕下，52天完工城墙。这是群体合作的胜利，也是上帝掌权的明证。" },
+      { q: "三、7. 关于信徒生命里的全心奉献和圣洁如何表达出来，你学到了什么？", a: "尼12:43显示欢乐是因为「神使他们大大欢乐」——不是表演，是上帝同在的真实体验。圣洁不是宗教表演，而是回应上帝恩典的实际行动——将身体献上当作活祭。参考经文：诗90:16-17「愿你的荣耀向我们子孙显明，愿你坚立我们手所作的工」；弗2:8-10「我们原是神的工作，在基督耶稣里造成的，为要叫我们行善」。" },
+      { q: "三、8. 你以什么方式欢庆主已藉着你所作的？", a: "（个人问题，无标准答案）" }
+    ]
+  },
+  {
+    id: 27,
+    title: "遭遇反对",
+    book: "尼希米记 11-13章",
+    verse: "「我的上帝啊，求你因这事記念我，不要涂抹我为上帝的殿与其中的礼节所行的善。」（尼13:14）",
+    day: "第四天",
+    tags: ["改革", "忏悔", "圣洁", "分别"],
+    summary: "第四天聚焦于尼希米採取了纠正的行动以回应百姓的罪。",
+    answers: [
+      { q: "四、9a. 尼希米及他的领导不在之时发生了什么？", a: "当尼希米离开12年回巴比伦期间，问题出现：1) 祭司以利亚实与多比雅结亲（v4）；2) 多比雅占据神殿仓房作住宅（v5,7）；3) 利未人得不到供奉，被迫回去种田（v10）；4) 十一章奉献城墙的属灵高峰迅速褪色。" },
+      { q: "四、9b. 尼希米採取了什么纠正的行动？", a: "1) 把多比雅家具全部抛出仓房（v8）；2) 洁净圣殿，把器皿和素祭搬回（v9）；3) 责备官长，重新供给利未人（v11-12）；4) 指派忠信的人管理库房（v13）；5) 向上帝祈祷记念他所做的（v14）。" },
+      { q: "四、10. 关于罪无孔不入，而圣洁又是必需的，这段经文向你展示了什么？", a: "罪有三个特点：(1) 隐蔽性——问题在你不在场时悄悄发生，参考创4:7「罪伏在门前，他必恋慕你，你却要制伏他」；(2) 蔓延性——一个问题带出更多问题，路22:31「撒但想要得着你们，好筛你们，像筛麦子一样」；(3) 腐蚀性——即使领袖也会软弱，以利亚实身为祭司领袖竟然与外邦人结亲。结论：圣洁不是选择，是必需的生存条件。" },
+      { q: "四、11a. 你从尼希米的行动中学到了什么功课？", a: "1) 立即行动——尼希米没有拖延，立刻处理问题；2) 不怕得罪人——即使是多比雅和祭司，他都敢于面对；3) 用实际行动——不是只祈祷，还要有具体措施；4) 分配责任——指派忠信的人管理，不是单打独斗；5) 向上帝祈祷——承认自己的不足，求上帝记念。" }
+    ]
+  },
+  {
+    id: 27,
+    title: "遭遇反对",
+    book: "尼希米记 11-13章",
+    verse: "「我的上帝啊，求你因这事記念我，不要涂抹我为上帝的殿与其中的礼节所行的善。」（尼13:14）",
+    day: "第五天",
+    tags: ["安息日", "悔改", "赦罪", "分别为圣"],
+    summary: "第五天聚焦于尼希米在以色列制定最后的改革，包括安息日改革和与外邦女子分离。",
+    answers: [
+      { q: "五、12. 描述尼希米如何执行安息日改革？", a: "1) 看见问题（v15-16）——有人在安息日踹酒醡、搬禾、担货物入城，推罗商人进城做买卖；2) 责备领袖（v17）——尼希米直接质问犹大贵胄；3) 引用历史鉴戒（v18）——提醒他们列祖犯罪带来灾祸；4) 具体措施（v19）——安息日前一日关锁城门，派仆人守门；5) 警告商人（v20-21）——商人被迫在城外住宿，警告再来必拿办；6) 结果（v21）——以后商人安息日不再来。" },
+      { q: "五、13. 关于悔改和赦罪，这段经文展示了什么？", a: "1) 悔改需要认罪（v22a）——利未人洁净自己；2) 悔改需要行动（v22b）——守城门，使安息日为圣；3) 悔改需要祈祷（v22c）——「我的神啊，照你的大慈爱怜恤我」；4) 悔改需要分别为圣（v23-27）——犹大人与外邦女子分离；5) 悔改需要上级带头（v28）——大祭司的孙子也必须执行。" }
+    ]
+  }
+];
+
+function renderLessons() {
+  const search = document.getElementById('searchInput').value.toLowerCase();
+  const dayFilter = document.getElementById('dayFilter').value;
+  const filtered = lessons.filter(l => {
+    const matchSearch = !search || l.title.toLowerCase().includes(search) || l.book.toLowerCase().includes(search) || l.summary.toLowerCase().includes(search) || l.answers.some(a => a.a.toLowerCase().includes(search));
+    const matchDay = !dayFilter || l.day === dayFilter;
+    return matchSearch && matchDay;
+  });
+  const list = document.getElementById('lessonsList');
+  if (filtered.length === 0) {
+    list.innerHTML = '<p style="text-align:center;color:#888;padding:40px;">未找到相关课题</p>';
+    return;
+  }
+  list.innerHTML = filtered.map(l => `
+    <div class="lesson-card">
+      <h3>第${l.id}课：${l.title} <span style="font-weight:normal;color:#666;font-size:0.8em">(${l.day})</span></h3>
+      <div class="meta">📖 ${l.book}</div>
+      <div class="verse" style="background:#f8f9fa;padding:10px;border-radius:6px;margin-bottom:10px;font-size:0.9em;color:#555;">${l.verse}</div>
+      <div class="tags">${l.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>
+      <p class="summary">${l.summary}</p>
+      <div class="answers">
+        ${l.answers.map(a => `<div class="answer-item"><div class="q">${a.q}</div><div class="a">${a.a}</div></div>`).join('')}
+      </div>
+    </div>
+  `).join('');
+  updateStats();
+}
+
+function updateStats() {
+  document.getElementById('totalLessons').textContent = [...new Set(lessons.map(l => l.id))].length;
+  document.getElementById('totalDays').textContent = [...new Set(lessons.map(l => l.day))].length;
+  document.getElementById('totalAnswers').textContent = lessons.reduce((sum, l) => sum + l.answers.length, 0);
+}
+
+function showAddForm() {
+  const section = document.getElementById('addFormSection');
+  section.style.display = section.style.display === 'none' ? 'block' : 'none';
+}
+
+function addLesson() {
+  const num = document.getElementById('newLessonNum').value;
+  const title = document.getElementById('newLessonTitle').value;
+  const verse = document.getElementById('newLessonVerse').value;
+  const day = document.getElementById('newLessonDay').value;
+  const q = document.getElementById('newQuestion').value;
+  const a = document.getElementById('newAnswer').value;
+  const tags = document.getElementById('newTags').value.split(',').map(t => t.trim()).filter(t => t);
+  if (!num || !title || !q || !a) { alert('请填写必填字段'); return; }
+  const existing = lessons.find(l => l.id === parseInt(num) && l.day === day);
+  if (existing) {
+    existing.answers.push({ q, a });
+    existing.tags = [...new Set([...existing.tags, ...tags])];
+  } else {
+    lessons.push({ id: parseInt(num), title, book: '', verse, day, tags, summary: '', answers: [{ q, a }] });
+  }
+  document.getElementById('addFormSection').style.display = 'none';
+  renderLessons();
+  alert('已保存');
+}
+
+document.getElementById('searchInput').addEventListener('input', renderLessons);
+document.getElementById('dayFilter').addEventListener('change', renderLessons);
+renderLessons();
+</script>
+</body>
+</html>
